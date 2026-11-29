@@ -1,4 +1,4 @@
-
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PersonajesApi.Data;
@@ -11,6 +11,7 @@ namespace PersonajesApi.Controllers;
 // Todas las rutas de este controlador empiezan con /eventos.
 [ApiController]
 [Route("eventos")]
+[Authorize]
 public class EventosController : ControllerBase
 {
     private readonly AppDbContext _db;

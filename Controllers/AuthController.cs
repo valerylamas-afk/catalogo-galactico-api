@@ -1,4 +1,4 @@
-
+﻿
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +44,7 @@ public class AuthController : ControllerBase
 
             return Unauthorized(new
             {
-                mensaje = "Correo o contraseña incorrectos"
+                mensaje = "Correo o contraseÃ±a incorrectos"
             });
         }
 
@@ -58,11 +58,11 @@ public class AuthController : ControllerBase
 
         if (resultado == PasswordVerificationResult.Failed)
         {
-            _logger.LogWarning("Login fallido: contraseña incorrecta");
+            _logger.LogWarning("Login fallido: contraseÃ±a incorrecta");
 
             return Unauthorized(new
             {
-                mensaje = "Correo o contraseña incorrectos"
+                mensaje = "Correo o contraseÃ±a incorrectos"
             });
         }
 
@@ -74,7 +74,8 @@ public class AuthController : ControllerBase
         {
             new Claim("sub", usuario.Id.ToString()),
             new Claim("email", usuario.Correo),
-            new Claim("name", usuario.Nombre)
+            new Claim("name", usuario.Nombre),
+            new Claim("role", usuario.Rol)
         };
 
         var credenciales = new SigningCredentials(
@@ -108,3 +109,4 @@ public class AuthController : ControllerBase
         });
     }
 }
+

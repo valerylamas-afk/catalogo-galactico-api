@@ -1,12 +1,14 @@
-
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PersonajesApi.Data;
 using PersonajesApi.Models;
 using PersonajesApi.Models.DTOs;
 
+
 namespace PersonajesApi.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("cartas")]
 public class CartasController : ControllerBase

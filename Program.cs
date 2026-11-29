@@ -65,7 +65,8 @@ builder.Services.AddAuthentication(
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero,
 
-            NameClaimType = "sub"
+            NameClaimType = "sub",
+            RoleClaimType = "role"
         };
 });
 
