@@ -1,4 +1,6 @@
-﻿using PersonajesApi.Services;
+using PersonajesApi.Services;
+using PersonajesApi.Models;
+using Microsoft.AspNetCore.Identity;
 using PersonajesApi.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -19,13 +21,17 @@ builder.Host.UseSerilog((contexto, configuracion) => configuracion.ReadFrom.Conf
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection");
 
+var versionMySql = Version.Parse(
+    builder.Configuration["MySql:Version"] ?? "8.4.0"
+);
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(
         connectionString,
-        ServerVersion.AutoDetect(connectionString!)
+        new MySqlServerVersion(versionMySql),
+        mySqlOptions => mySqlOptions.EnableRetryOnFailure()
     )
 );
-
 // Servicios del proyecto.
 builder.Services.AddSingleton<CatalogoService>();
 builder.Services.AddSingleton<CifradoService>();
@@ -70,6 +76,7 @@ builder.Services.AddAuthentication(
 
 builder.Services.AddAuthorization();
 builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks();
 
 // Configuracion de CORS.
 var origenPermitido = builder.Configuration["Cors:Origen"]
@@ -126,6 +133,54 @@ builder.Services.AddRateLimiter(options =>
 // Construimos la aplicacion.
 var app = builder.Build();
 
+// Inicializacion de la base de datos.
+if (app.Configuration.GetValue("Database:Inicializar", true))
+{
+    using var scope = app.Services.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
+
+    await db.Database.MigrateAsync();
+
+    if (!await db.Usuarios.AnyAsync())
+    {
+        var correo = app.Configuration["Admin:Email"];
+        var password = app.Configuration["Admin:Password"];
+
+        if (!string.IsNullOrWhiteSpace(correo)
+            && !string.IsNullOrWhiteSpace(password)
+            && password.Length >= 8)
+        {
+            var admin = new Usuario
+            {
+                Nombre = "Administrador Galactico",
+                Correo = correo.Trim().ToLowerInvariant(),
+                Rol = "Administrador"
+            };
+
+            var hasher = new PasswordHasher<Usuario>();
+
+            admin.PasswordHash =
+                hasher.HashPassword(admin, password);
+
+            db.Usuarios.Add(admin);
+
+            await db.SaveChangesAsync();
+
+            app.Logger.LogInformation(
+                "Administrador inicial creado correctamente"
+            );
+        }
+        else
+        {
+            app.Logger.LogWarning(
+                "Faltan credenciales del administrador inicial"
+            );
+        }
+    }
+}
+
 app.UseMiddleware<ContextoPeticionMiddleware>();
 app.UseExceptionHandler();
 
@@ -145,10 +200,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHealthChecks("/health").AllowAnonymous().DisableRateLimiting();
 
 app.Run();
-
-
-
-
-
