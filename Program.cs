@@ -1,13 +1,15 @@
-
-using PersonajesApi.Services;
+﻿using PersonajesApi.Services;
 using PersonajesApi.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using PersonajesApi.Middleware;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 
 // Configuracion de la API.
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Logging.ClearProviders();
 
 builder.Logging.AddSimpleConsole(options =>
@@ -37,12 +39,12 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Obtenemos la clave JWT desde User Secrets.
+// Clave JWT.
 var claveJwt = Convert.FromBase64String(
     builder.Configuration["Jwt:Clave"]!
 );
 
-// Configuracion de autenticacion JWT.
+// Autenticacion JWT.
 builder.Services.AddAuthentication(
     JwtBearerDefaults.AuthenticationScheme
 ).AddJwtBearer(options =>
@@ -72,22 +74,79 @@ builder.Services.AddAuthentication(
 
 builder.Services.AddAuthorization();
 
+// Configuracion de CORS.
+var origenPermitido = builder.Configuration["Cors:Origen"]
+    ?? "http://localhost:3000";
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy.WithOrigins(origenPermitido)
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+// Rate Limiting.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
+
+    // Limite global: 60 peticiones por minuto por IP.
+    options.GlobalLimiter =
+        PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString()
+                    ?? "desconocida",
+                _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 60,
+                    Window = TimeSpan.FromMinutes(1),
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                }
+            )
+        );
+
+    // Limite de login: 5 peticiones por minuto por IP.
+    options.AddPolicy("login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString()
+                ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }
+        )
+    );
+});
+
 // Construimos la aplicacion.
 var app = builder.Build();
+
 app.UseMiddleware<ContextoPeticionMiddleware>();
-// Swagger en el entorno Development.
+
+// Swagger.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-// Autenticacion y autorizacion.
+app.UseRouting();
+app.UseCors("Frontend");
+
+app.UseRateLimiter();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Rutas de los controladores.
 app.MapControllers();
 
-// Iniciamos la API.
 app.Run();
+

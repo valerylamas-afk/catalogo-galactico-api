@@ -30,6 +30,7 @@ public class AuthController : ControllerBase
         _logger = logger;
     }
 
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginDto datos)
     {
@@ -109,4 +110,5 @@ public class AuthController : ControllerBase
         });
     }
 }
+
 

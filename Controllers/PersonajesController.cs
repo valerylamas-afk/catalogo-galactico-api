@@ -1,4 +1,4 @@
-
+﻿
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PersonajesApi.Data;
@@ -65,7 +65,7 @@ public class PersonajesController : ControllerBase
         // Solo aceptamos el criterio de ordenamiento "poder".
         if (por != "poder")
             return BadRequest(
-                "El parámetro 'por' debe ser 'poder'");
+                "El parÃ¡metro 'por' debe ser 'poder'");
 
         // Join relaciona Personajes y Cartas
         // mediante Personaje.Id y Carta.PersonajeId.
@@ -106,6 +106,7 @@ public class PersonajesController : ControllerBase
 
     // POST /personajes
     // Crea un nuevo personaje en MySQL.
+    [Authorize(Roles = "Administrador")]
     [HttpPost]
     public async Task<IActionResult> Crear(PersonajeDto datos)
     {
@@ -139,6 +140,7 @@ public class PersonajesController : ControllerBase
 
     // PUT /personajes/{id}
     // Actualiza la informacion de un personaje existente.
+    [Authorize(Roles = "Administrador")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Actualizar(
         int id, PersonajeDto datos)
@@ -170,6 +172,7 @@ public class PersonajesController : ControllerBase
 
     // DELETE /personajes/{id}
     // Elimina personajes sin relaciones asociadas.
+    [Authorize(Roles = "Administrador")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Eliminar(int id)
     {
@@ -202,14 +205,14 @@ public class PersonajesController : ControllerBase
 
         if (participaEnEvento)
             return BadRequest(
-                "No se puede eliminar el personaje porque está relacionado con un evento");
+                "No se puede eliminar el personaje porque estÃ¡ relacionado con un evento");
         // Comprobamos si el personaje lidera un escuadron.
         bool esLider = await _db.Escuadrones
             .AnyAsync(e => e.LiderId == id);
 
         if (esLider)
             return BadRequest(
-                "No se puede eliminar el personaje porque lidera un escuadrón");
+                "No se puede eliminar el personaje porque lidera un escuadrÃ³n");
 
         // Comprobamos si pertenece a algun escuadron.
         bool esIntegrante = await _db.EscuadronIntegrantes
@@ -217,7 +220,7 @@ public class PersonajesController : ControllerBase
 
         if (esIntegrante)
             return BadRequest(
-                "No se puede eliminar el personaje porque pertenece a un escuadrón");
+                "No se puede eliminar el personaje porque pertenece a un escuadrÃ³n");
 
         // Solo eliminamos si supera las validaciones anteriores.
         _db.Personajes.Remove(personaje);
@@ -261,7 +264,7 @@ public class PersonajesController : ControllerBase
         string[] facciones = { "Rebelde", "Imperio", "Neutral" };
 
         if (!facciones.Contains(datos.Faccion))
-            return "La facción debe ser Rebelde, Imperio o Neutral";
+            return "La facciÃ³n debe ser Rebelde, Imperio o Neutral";
 
         // Solo permitimos estos tres estados.
         string[] estados = { "vivo", "muerto", "desconocido" };
@@ -272,3 +275,4 @@ public class PersonajesController : ControllerBase
         return null;
     }
 }
+

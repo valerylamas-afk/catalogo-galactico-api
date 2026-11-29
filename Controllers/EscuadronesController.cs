@@ -1,4 +1,4 @@
-// Validamos que el lider exista y pertenezca al escuadron.
+﻿// Validamos que el lider exista y pertenezca al escuadron.
 // La tabla intermedia permite una relacion muchos a muchos.
 // La clave compuesta evita integrantes duplicados.
 // El poder total es la suma de las cartas de sus integrantes.
@@ -92,12 +92,13 @@ public class EscuadronesController : ControllerBase
             .FirstOrDefaultAsync(e => e.Id == id);
 
         if (escuadron is null)
-            return NotFound("Escuadrón no encontrado");
+            return NotFound("EscuadrÃ³n no encontrado");
 
         return Ok(MostrarEscuadron(escuadron));
     }
 
     // POST /api/escuadrones
+    [Authorize(Roles = "Administrador")]
     [HttpPost]
     public async Task<IActionResult> Crear(EscuadronDto datos)
     {
@@ -139,6 +140,7 @@ public class EscuadronesController : ControllerBase
     }
 
     // PUT /api/escuadrones/{id}
+    [Authorize(Roles = "Administrador")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Actualizar(
         int id, EscuadronDto datos)
@@ -148,7 +150,7 @@ public class EscuadronesController : ControllerBase
             .FirstOrDefaultAsync(e => e.Id == id);
 
         if (escuadron is null)
-            return NotFound("Escuadrón no encontrado");
+            return NotFound("EscuadrÃ³n no encontrado");
 
         var error = await Validar(datos);
 
@@ -189,13 +191,14 @@ public class EscuadronesController : ControllerBase
     }
 
     // DELETE /api/escuadrones/{id}
+    [Authorize(Roles = "Administrador")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Eliminar(int id)
     {
         var escuadron = await _db.Escuadrones.FindAsync(id);
 
         if (escuadron is null)
-            return NotFound("Escuadrón no encontrado");
+            return NotFound("EscuadrÃ³n no encontrado");
 
         _db.Escuadrones.Remove(escuadron);
         await _db.SaveChangesAsync();
@@ -204,6 +207,7 @@ public class EscuadronesController : ControllerBase
     }
 
     // POST /api/escuadrones/{id}/integrantes
+    [Authorize(Roles = "Administrador")]
     [HttpPost("{id:int}/integrantes")]
     public async Task<IActionResult> AgregarIntegrante(
         int id, IntegranteDto datos)
@@ -211,7 +215,7 @@ public class EscuadronesController : ControllerBase
         var escuadron = await _db.Escuadrones.FindAsync(id);
 
         if (escuadron is null)
-            return NotFound("Escuadrón no encontrado");
+            return NotFound("EscuadrÃ³n no encontrado");
 
         bool existePersonaje = await _db.Personajes
             .AnyAsync(p => p.Id == datos.PersonajeId);
@@ -226,7 +230,7 @@ public class EscuadronesController : ControllerBase
 
         if (yaPertenece)
             return BadRequest(
-                "El personaje ya pertenece a este escuadrón");
+                "El personaje ya pertenece a este escuadrÃ³n");
 
         var integrante = new EscuadronIntegrante
         {
@@ -241,6 +245,7 @@ public class EscuadronesController : ControllerBase
     }
 
     // DELETE /api/escuadrones/{id}/integrantes/{personajeId}
+    [Authorize(Roles = "Administrador")]
     [HttpDelete("{id:int}/integrantes/{personajeId:int}")]
     public async Task<IActionResult> QuitarIntegrante(
         int id, int personajeId)
@@ -248,18 +253,18 @@ public class EscuadronesController : ControllerBase
         var escuadron = await _db.Escuadrones.FindAsync(id);
 
         if (escuadron is null)
-            return NotFound("Escuadrón no encontrado");
+            return NotFound("EscuadrÃ³n no encontrado");
 
         if (escuadron.LiderId == personajeId)
             return BadRequest(
-                "No se puede quitar al líder del escuadrón");
+                "No se puede quitar al lÃ­der del escuadrÃ³n");
 
         var integrante = await _db.EscuadronIntegrantes
             .FindAsync(id, personajeId);
 
         if (integrante is null)
             return NotFound(
-                "El personaje no pertenece a este escuadrón");
+                "El personaje no pertenece a este escuadrÃ³n");
 
         _db.EscuadronIntegrantes.Remove(integrante);
         await _db.SaveChangesAsync();
@@ -277,7 +282,7 @@ public class EscuadronesController : ControllerBase
             .FirstOrDefaultAsync(e => e.Id == id);
 
         if (escuadron is null)
-            return NotFound("Escuadrón no encontrado");
+            return NotFound("EscuadrÃ³n no encontrado");
 
         var ids = escuadron.Integrantes
             .Select(i => i.PersonajeId)
@@ -305,14 +310,14 @@ public class EscuadronesController : ControllerBase
             return "El nombre es obligatorio";
 
         if (string.IsNullOrWhiteSpace(datos.Faccion))
-            return "La facción es obligatoria";
+            return "La facciÃ³n es obligatoria";
 
         if (datos.Nivel < 1)
             return "El nivel debe ser mayor o igual a 1";
 
         if (datos.Integrantes is null ||
             datos.Integrantes.Count == 0)
-            return "El escuadrón debe tener integrantes";
+            return "El escuadrÃ³n debe tener integrantes";
 
         if (datos.Integrantes.Distinct().Count() !=
             datos.Integrantes.Count)
@@ -322,10 +327,10 @@ public class EscuadronesController : ControllerBase
             .AnyAsync(p => p.Id == datos.LiderId);
 
         if (!existeLider)
-            return "El líder no existe";
+            return "El lÃ­der no existe";
 
         if (!datos.Integrantes.Contains(datos.LiderId))
-            return "El líder debe pertenecer al escuadrón";
+            return "El lÃ­der debe pertenecer al escuadrÃ³n";
 
         foreach (int personajeId in datos.Integrantes)
         {
@@ -359,3 +364,4 @@ public class EscuadronesController : ControllerBase
         };
     }
 }
+

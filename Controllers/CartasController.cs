@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PersonajesApi.Data;
@@ -41,6 +41,7 @@ public class CartasController : ControllerBase
     }
 
     // POST /cartas
+    [Authorize(Roles = "Administrador")]
     [HttpPost]
     public async Task<IActionResult> Crear(CardPersonajeDto datos)
     {
@@ -73,6 +74,7 @@ public class CartasController : ControllerBase
     }
 
     // PUT /cartas/{id}
+    [Authorize(Roles = "Administrador")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Actualizar(
         int id, CardPersonajeDto datos)
@@ -109,3 +111,4 @@ public class CartasController : ControllerBase
         return Ok(carta);
     }
 }
+
