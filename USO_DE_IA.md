@@ -16,7 +16,7 @@ Se utilizó inteligencia artificial como apoyo para:
 - Generar código y comandos para realizar pruebas.
 - Identificar y corregir errores durante la implementación.
 
-Los cambios fueron aplicados y probados localmente por la estudiante.
+Los cambios fueron aplicados y probados localmente por mi persona.
 
 Este registro se irá actualizando conforme se desarrollen las siguientes partes del EC4.
 ## EC4 – Parte 2: Autenticación y autorización
@@ -29,4 +29,15 @@ Se utilizó ChatGPT como apoyo para:
 - Generar comandos de PowerShell para comprobar las restricciones.
 - Documentar los resultados obtenidos durante las pruebas.
 
-La implementación fue compilada y probada localmente por la estudiante.
+La implementación fue compilada y probada localmente por mi persona.
+## EC4 – Parte 3: Logs y manejo de errores
+
+Se utilizó ChatGPT como apoyo para:
+
+- Configurar Serilog con salida en consola y archivos diarios.
+- Adaptar el middleware de contexto de peticiones.
+- Registrar accesos denegados con nivel Warning.
+- Implementar el manejo global de excepciones mediante ProblemDetails.
+- Preparar pruebas y analizar los registros obtenidos.
+
+Los cambios fueron implementados y probados localmente por mi persona.

@@ -37,3 +37,19 @@ Se implementó autenticación mediante JWT, almacenamiento de contraseñas con h
 | CORS desde origen no autorizado | Sin cabecera de autorización CORS |
 
 Se configuró Rate Limiting por IP mediante ventanas de un minuto y CORS mediante un origen configurable.
+
+## Parte 3. Logs y manejo de errores
+
+Se integró Serilog con salida en consola y archivos de rotación diaria. Cada petición registra su Correlation ID, IP, User-Agent, huella SHA-256 y duración.
+
+**Fragmento real del log:**
+
+```text
+2026-11-29 12:56:23 [WRN] cid=c63f2b00 ip=::1 ua=Mozilla/5.0 (Windows NT; Windows NT 10.0; es-MX) WindowsPowerShell/5.1.26100.9818 huella=5560a50a853a POST /personajes respondio 403 en 41 ms (usuario 2)
+```
+
+El registro evidencia un intento de escritura sin permisos de administrador. El Correlation ID permite relacionar la respuesta HTTP con el log correspondiente.
+
+Se configuró el manejo global de excepciones mediante ProblemDetails. La prueba devolvió HTTP 500 con Content-Type `application/problem+json` y Correlation ID. No se verificó el cuerpo JSON de la respuesta.
+
+Los archivos de logs están excluidos del repositorio mediante `.gitignore`.

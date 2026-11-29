@@ -1,7 +1,7 @@
-
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using Serilog.Context;
 
 namespace PersonajesApi.Middleware;
 
@@ -20,18 +20,19 @@ public class ContextoPeticionMiddleware
 
     public async Task InvokeAsync(HttpContext contexto)
     {
-        // Identificador unico de la peticion.
         string cid = Guid.NewGuid().ToString("N")[..8];
 
-        contexto.Response.Headers["X-Correlation-Id"] = cid;
+        contexto.Response.OnStarting(() =>
+        {
+            contexto.Response.Headers["X-Correlation-Id"] = cid;
+            return Task.CompletedTask;
+        });
 
-        // Informacion del cliente.
         string ip = contexto.Connection.RemoteIpAddress?
             .ToString() ?? "desconocido";
 
         string ua = contexto.Request.Headers.UserAgent.ToString();
 
-        // Generamos una huella con SHA-256.
         byte[] bytes = SHA256.HashData(
             Encoding.UTF8.GetBytes($"{ip}|{ua}")
         );
@@ -39,11 +40,10 @@ public class ContextoPeticionMiddleware
         string huella = Convert.ToHexString(bytes)
             [..12].ToLowerInvariant();
 
-        // Asociamos los datos a los logs de la peticion.
-        using var scope = _logger.BeginScope(
-            "cid={Cid} ip={Ip} ua={Ua} huella={Huella}",
-            cid, ip, ua, huella
-        );
+        using var propiedadCid = LogContext.PushProperty("Cid", cid);
+        using var propiedadIp = LogContext.PushProperty("Ip", ip);
+        using var propiedadUa = LogContext.PushProperty("Ua", ua);
+        using var propiedadHuella = LogContext.PushProperty("Huella", huella);
 
         var reloj = Stopwatch.StartNew();
 
@@ -58,8 +58,16 @@ public class ContextoPeticionMiddleware
             string usuario = contexto.User
                 .FindFirst("sub")?.Value ?? "anonimo";
 
-            _logger.LogInformation(
-                "{Metodo} {Ruta} respondió {Estado} en {Duracion} ms (usuario {Usuario})",
+            var nivel = contexto.Response.StatusCode switch
+            {
+                >= 500 => LogLevel.Error,
+                403 => LogLevel.Warning,
+                _ => LogLevel.Information
+            };
+
+            _logger.Log(
+                nivel,
+                "{Metodo} {Ruta} respondio {Estado} en {Duracion} ms (usuario {Usuario})",
                 contexto.Request.Method,
                 contexto.Request.Path.Value,
                 contexto.Response.StatusCode,

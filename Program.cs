@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using PersonajesApi.Middleware;
+using Serilog;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -12,12 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Logging.ClearProviders();
 
-builder.Logging.AddSimpleConsole(options =>
-{
-    options.IncludeScopes = true;
-    options.SingleLine = true;
-    options.TimestampFormat = "HH:mm:ss ";
-});
+builder.Host.UseSerilog((contexto, configuracion) => configuracion.ReadFrom.Configuration(contexto.Configuration).Enrich.FromLogContext());
 
 // Conexion a MySQL.
 var connectionString = builder.Configuration
@@ -73,6 +69,7 @@ builder.Services.AddAuthentication(
 });
 
 builder.Services.AddAuthorization();
+builder.Services.AddProblemDetails();
 
 // Configuracion de CORS.
 var origenPermitido = builder.Configuration["Cors:Origen"]
@@ -130,6 +127,7 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 
 app.UseMiddleware<ContextoPeticionMiddleware>();
+app.UseExceptionHandler();
 
 // Swagger.
 if (app.Environment.IsDevelopment())
@@ -149,4 +147,8 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+
+
+
 
