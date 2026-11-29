@@ -1,4 +1,3 @@
-
 namespace PersonajesApi.Models;
 
 public class Usuario
@@ -8,4 +7,5 @@ public class Usuario
     public string Correo { get; set; } = "";
     public string PasswordHash { get; set; } = "";
     public string? NotaPrivadaCifrada { get; set; }
+    public string Rol { get; set; } = "Usuario";
 }

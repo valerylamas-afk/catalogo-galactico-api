@@ -1,4 +1,4 @@
-
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PersonajesApi.Data;
@@ -11,6 +11,7 @@ namespace PersonajesApi.Controllers;
 // Todas las rutas de este controlador empiezan con /eventos.
 [ApiController]
 [Route("eventos")]
+[Authorize]
 public class EventosController : ControllerBase
 {
     private readonly AppDbContext _db;
@@ -47,6 +48,7 @@ public class EventosController : ControllerBase
 
     // POST /eventos
     // Crea un evento y actualiza el estado de sus fallecidos.
+    [Authorize(Roles = "Administrador")]
     [HttpPost]
     public async Task<IActionResult> Crear(EventoDto datos)
     {
@@ -91,6 +93,7 @@ public class EventosController : ControllerBase
 
     // PUT /eventos/{id}
     // Actualiza un evento y recalcula los fallecidos afectados.
+    [Authorize(Roles = "Administrador")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Actualizar(
         int id, EventoDto datos)
@@ -190,6 +193,7 @@ public class EventosController : ControllerBase
 
     // POST /eventos/{id}/simular
     // Simula un enfrentamiento entre facciones.
+    [Authorize(Roles = "Administrador")]
     [HttpPost("{id:int}/simular")]
     public async Task<IActionResult> Simular(int id)
     {
@@ -232,7 +236,7 @@ public class EventosController : ControllerBase
         // Solo participan en el calculo quienes tienen carta.
         if (participantesConPoder.Count < 2)
             return BadRequest(
-                "No existen suficientes participantes con cartas para realizar la simulación");
+                "No existen suficientes participantes con cartas para realizar la simulaciÃ³n");
 
         // GroupBy separa a los participantes por faccion.
         // Sum obtiene el poder base de cada bando.
@@ -287,7 +291,7 @@ public class EventosController : ControllerBase
             Ganador = ganador.Faccion,
             Totales = resultados,
             Criterio =
-                "Suma del poder de las cartas por facción con un factor aleatorio entre 0.90 y 1.10"
+                "Suma del poder de las cartas por facciÃ³n con un factor aleatorio entre 0.90 y 1.10"
         });
     }
 
@@ -326,7 +330,7 @@ public class EventosController : ControllerBase
                 e.Fallecidos.Contains(participanteId));
 
             if (murioAntes)
-                return $"El personaje con ID {participanteId} murió antes de este evento";
+                return $"El personaje con ID {participanteId} muriÃ³ antes de este evento";
         }
 
         foreach (int fallecidoId in datos.Fallecidos)
@@ -360,3 +364,4 @@ public class EventosController : ControllerBase
         return null;
     }
 }
+
